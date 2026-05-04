@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>Villa Paulina — Booking</title>
+
+<!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/mauryahimanshu517/bookig@main/style.css"> -->
+<link rel="stylesheet" href="style.css?v=8">
+
+<!-- <script>
+  (function () {
+    var host = location.hostname;
+    var isLocal = host === '127.0.0.1' || host === 'localhost' || host === '';
+    if (isLocal) {
+      window.VP_API_BASE = 'http://localhost:8787';
+      console.warn('[VP] DEV MODE: routing to local proxy at ' + window.VP_API_BASE +
+                   '. Run `node dev-proxy.js` to start it. Remove this block before going live.');
+    }
+  })();
+</script> -->
+
+</head>
+
+<body>
+
+<!-- ==============================================================
+     LANDING — Hero + Airbnb-style search bar
+     ============================================================== -->
+<div class="landing" id="landing">
+
+  <div class="landing-inner">
+   <!-- Airbnb-style pill search bar -->
+    <div class="search-wrap">
+      <div class="search-bar" id="searchBar">
+        <button type="button" class="search-segment seg-arrival" data-seg="arrival" id="segArrival">
+          <span class="seg-label" data-i18n="arrival">Arrival</span>
+          <span class="seg-value placeholder" id="segArrivalVal" data-i18n="add_date">Add date</span>
+        </button>
+
+        <span class="search-divider"></span>
+
+        <button type="button" class="search-segment seg-departure" data-seg="departure" id="segDeparture">
+          <span class="seg-label" data-i18n="departure">Departure</span>
+          <span class="seg-value placeholder" id="segDepartureVal" data-i18n="add_date">Add date</span>
+        </button>
+
+        <span class="search-divider"></span>
+
+        <button type="button" class="search-segment seg-guests" data-seg="guests" id="segGuests">
+          <span class="seg-label" data-i18n="guests">Guests</span>
+          <span class="seg-value" id="segGuestsVal">2 guests</span>
+        </button>
+
+        <span class="search-divider"></span>
+
+        <button type="button" class="search-segment seg-bedrooms" data-seg="bedrooms" id="segBedrooms">
+          <span class="seg-label" data-i18n="bedrooms">Bedrooms</span>
+          <span class="seg-value" id="segBedroomsVal">1 bedroom</span>
+        </button>
+
+        <button type="button" class="search-btn" id="searchBtn" aria-label="Search">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <span class="search-btn-text" data-i18n="search">Search</span>
+        </button>
+      </div>
+
+      <!-- Popovers (positioned absolutely under the search bar) -->
+
+      <!-- Calendar popover (used by Arrival + Departure) -->
+      <div class="search-pop pop-cal" id="popCal" role="dialog" aria-label="Select dates">
+        <div class="calendar">
+          <p class="cal-sub" data-i18n="cal_sub">Minimum stay is 7 nights. Greyed-out dates are unavailable.</p>
+          <div class="cal-nav">
+            <button type="button" class="cal-nav-btn" id="calPrev" aria-label="Previous month">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="cal-months-header">
+              <div class="cal-month" id="calMonth1">—</div>
+              <div class="cal-month" id="calMonth2">—</div>
+            </div>
+            <button type="button" class="cal-nav-btn" id="calNext" aria-label="Next month">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+
+          <div class="cal-panels">
+            <div class="cal-month-panel">
+              <div class="cal-weekdays" id="calWeekdays1"></div>
+              <div class="cal-days" id="calDays1"></div>
+            </div>
+            <div class="cal-month-panel">
+              <div class="cal-weekdays" id="calWeekdays2"></div>
+              <div class="cal-days" id="calDays2"></div>
+            </div>
+          </div>
+
+          <div class="cal-legend">
+            <span class="cal-legend-dot available"><span data-i18n="avail">Available</span></span>
+            <span class="cal-legend-dot unavailable"><span data-i18n="unavail">Unavailable</span></span>
+            <span class="cal-legend-dot selected"><span data-i18n="sel">Selected</span></span>
+          </div>
+
+          <div class="cal-footer">
+            <div class="cal-selection" id="calSelection" data-i18n="cal_pick_arrival">Pick an arrival date</div>
+            <button type="button" class="btn btn-link cal-clear" id="calClear" data-i18n="clear">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guests stepper -->
+      <div class="search-pop pop-guests" id="popGuests" role="dialog" aria-label="Guests">
+        <div class="stepper-row">
+          <div>
+            <div class="stepper-title" data-i18n="adults">Guests (4+ yrs)</div>
+            <div class="stepper-sub" data-i18n="adults_sub">Adults & older kids</div>
+          </div>
+          <div class="stepper">
+            <button type="button" class="stepper-btn" data-step="guests" data-dir="-1" aria-label="Decrease">−</button>
+            <span class="stepper-val" id="stepGuests">2</span>
+            <button type="button" class="stepper-btn" data-step="guests" data-dir="1" aria-label="Increase">+</button>
+          </div>
+        </div>
+        <div class="stepper-row">
+          <div>
+            <div class="stepper-title" data-i18n="children">Children (0–3)</div>
+            <div class="stepper-sub" data-i18n="children_sub">Up to 3 years old</div>
+          </div>
+          <div class="stepper">
+            <button type="button" class="stepper-btn" data-step="children" data-dir="-1" aria-label="Decrease">−</button>
+            <span class="stepper-val" id="stepChildren">0</span>
+            <button type="button" class="stepper-btn" data-step="children" data-dir="1" aria-label="Increase">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bedrooms stepper -->
+      <div class="search-pop pop-bedrooms" id="popBedrooms" role="dialog" aria-label="Bedrooms">
+        <div class="stepper-row">
+          <div>
+            <div class="stepper-title" data-i18n="bedrooms">Bedrooms</div>
+            <div class="stepper-sub" id="bedroomsHint" data-i18n="bedrooms_hint">Minimum 1 bedroom.</div>
+          </div>
+          <div class="stepper">
+            <button type="button" class="stepper-btn" data-step="bedrooms" data-dir="-1" aria-label="Decrease">−</button>
+            <span class="stepper-val" id="stepBedrooms">1</span>
+            <button type="button" class="stepper-btn" data-step="bedrooms" data-dir="1" aria-label="Increase">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alternative dates banner (hidden by default, lives under the search bar) -->
+    <div class="alt-banner landing-alt" id="altBanner">
+      <h4 data-i18n="alt_title">These dates aren't available</h4>
+      <p data-i18n="alt_sub">We found similar stays — pick one to continue:</p>
+      <div class="alt-grid" id="altGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==============================================================
+     PANEL — slides in from the right when "Search" is clicked
+     ============================================================== -->
+<div class="panel-overlay" id="panelOverlay"></div>
+
+<aside class="panel" id="panel" aria-hidden="true">
+  <div class="panel-inner">
+
+    <!-- Progress Bar -->
+    <div class="progress-bar" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- Close Button -->
+    <button type="button" class="close-btn" aria-label="Close" id="panelClose">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+
+    <!-- =========================================================
+         MAIN CONTENT (steps)
+         ========================================================= -->
+    <div class="main">
+
+      <!-- ---------- STEP 1: Stay configuration --------- -->
+      <section class="step active" id="step1" data-step="1">
+        <header class="step-head">
+          <div class="step-sub" data-i18n="step_count_1">Step 1 of 3</div>
+          <h1 data-i18n="quote_request">Booking <em>request</em></h1>
+        </header>
+
+        <h2 class="section-title" data-i18n="stay">Your stay</h2>
+
+        <!-- Date summary — clickable: opens the inline calendar -->
+        <div class="stay-summary" id="staySummary">
+          <div class="stay-summary-block" data-edit-mode="arrival" role="button" tabindex="0" aria-label="Edit arrival date">
+            <div class="stay-summary-label" data-i18n="arrival">Arrival</div>
+            <div class="stay-summary-val" id="summaryArrival">—</div>
+          </div>
+          <div class="stay-summary-divider"></div>
+          <div class="stay-summary-block" data-edit-mode="departure" role="button" tabindex="0" aria-label="Edit departure date">
+            <div class="stay-summary-label" data-i18n="departure">Departure</div>
+            <div class="stay-summary-val" id="summaryDeparture">—</div>
+          </div>
+        </div>
+
+        <!-- Inline calendar host: popCal is moved here when user clicks Edit -->
+        <div class="inline-cal-host" id="inlineCalHost"></div>
+
+        <div class="field-group">
+          <!-- Guests + Children -->
+          <div class="row row-2">
+            <div class="field">
+              <label data-i18n="adults">Guests (4+ yrs)</label>
+              <select id="guestsSel">
+                <option value="1">1</option><option value="2" selected>2</option>
+                <option value="3">3</option><option value="4">4</option>
+                <option value="5">5</option><option value="6">6</option>
+                <option value="7">7</option><option value="8">8</option>
+              </select>
+            </div>
+            <div class="field">
+              <label data-i18n="children">Children (0–3)</label>
+              <select id="childrenSel">
+                <option value="0" selected>0</option><option value="1">1</option>
+                <option value="2">2</option><option value="3">3</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Bedrooms -->
+          <div class="field">
+            <label data-i18n="bedrooms">Bedrooms</label>
+            <select id="bedroomsSel">
+              <option value="1">1</option><option value="2">2</option>
+              <option value="3">3</option><option value="4">4</option>
+            </select>
+          </div>
+          <div class="field-hint" id="bedroomsHintInline" data-i18n="bedrooms_hint">Minimum 1 bedroom.</div>
+
+          <!-- Checkout options -->
+          <div class="check-list mt-8">
+            <div class="check-row selected" data-checkout="standard">
+              <div class="check-box">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+              <span class="check-label" data-i18n="checkout_std">Standard checkout (10:00)</span>
+              <span class="check-price">—</span>
+            </div>
+            <div class="check-row" data-checkout="late">
+              <div class="check-box">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+              <span class="check-label" data-i18n="checkout_late">Late checkout (19:00)</span>
+              <span class="check-price">€170</span>
+            </div>
+          </div>
+
+          <!-- Transfer -->
+          <div class="field">
+            <label data-i18n="transfer">Airport transfer (6+ yrs)</label>
+            <select id="transferSel">
+              <option value="0" selected>0</option>
+              <option value="1">1</option><option value="2">2</option>
+              <option value="3">3</option><option value="4">4</option>
+              <option value="5">5</option><option value="6">6</option>
+              <option value="7">7</option><option value="8">8</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <span></span>
+          <button type="button" class="btn btn-primary" id="toStep2" disabled>
+            <span class="spinner"></span>
+            <span class="btn-text" data-i18n="next">Next step</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ---------- STEP 2: Car rental ---------------------------- -->
+      <section class="step" id="step2" data-step="2">
+        <header class="step-head">
+          <div class="step-sub" data-i18n="step_count_2">Step 2 of 3</div>
+          <h1 data-i18n="quote_request">Booking <em>request</em></h1>
+        </header>
+
+        <h2 class="section-title" data-i18n="car_rental">Rental car</h2>
+
+        <div class="car-grid" id="carGrid">
+          <!-- dynamically filled; first card is always "no car" -->
+        </div>
+
+        <p class="desc" data-i18n="car_desc">
+          Having your own ride makes exploring Curaçao effortless — hidden coves, local markets, sunset spots. Pick the car that fits your plans, or skip if you'd rather take taxis.
+        </p>
+
+        <div class="actions">
+          <button type="button" class="btn btn-link" data-prev="1" data-i18n="prev">Previous step</button>
+          <button type="button" class="btn btn-primary" id="toStep3">
+            <span class="btn-text" data-i18n="next">Next step</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ---------- STEP 3: Guest details ------------------------- -->
+      <section class="step" id="step3" data-step="3">
+        <header class="step-head">
+          <div class="step-sub" data-i18n="step_count_3">Step 3 of 3</div>
+          <h1 data-i18n="paulina_experience">The Paulina <em>experience</em></h1>
+        </header>
+
+        <div class="field-group">
+          <div class="row row-2">
+            <div class="field"><label data-i18n="first_name">First name</label><input type="text" id="firstName" autocomplete="given-name" /></div>
+            <div class="field"><label data-i18n="last_name">Last name</label><input type="text" id="lastName" autocomplete="family-name" /></div>
+          </div>
+
+          <div class="row row-3-2">
+            <div class="field"><label data-i18n="address">Address</label><input type="text" id="addr" autocomplete="street-address" /></div>
+            <div class="field"><label data-i18n="zip">Postal code</label><input type="text" id="zip" autocomplete="postal-code" maxlength="7" /></div>
+          </div>
+
+          <div class="row row-2">
+            <div class="field"><label data-i18n="city">City</label><input type="text" id="city" autocomplete="address-level2" /></div>
+            <div class="field">
+              <label data-i18n="country">Country</label>
+              <select id="country" autocomplete="country">
+                <option value="NL" selected>Netherlands</option>
+                <option value="BE">Belgium</option>
+                <option value="DE">Germany</option>
+                <option value="LU">Luxembourg</option>
+                <option value="FR">France</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field"><label data-i18n="phone">Phone</label><input type="tel" id="phone" autocomplete="tel" placeholder="+31 6 12 34 56 78" /></div>
+          <div class="field"><label data-i18n="email">Email</label><input type="email" id="email" autocomplete="email" /></div>
+
+          <div class="field">
+            <label data-i18n="comment">Comments (optional)</label>
+            <textarea id="comment" rows="1"></textarea>
+          </div>
+
+          <div class="field">
+            <label data-i18n="find_us">How did you find us?</label>
+            <select id="findUsSel">
+              <option value="" disabled selected>—</option>
+              <option value="google">Google</option>
+              <option value="facebook">Facebook</option>
+              <option value="tiktok">TikTok</option>
+              <option value="instagram">Instagram</option>
+              <option value="friends">Via friends</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div class="check-list mt-8">
+            <div class="check-row" data-agree="1">
+              <div class="check-box">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+              <span class="check-label" style="font-size:13px; line-height:1.5" data-i18n="agree_text">
+                I understand the deposit is paid on-site (credit card or cash), and agree to receive a non-binding quote.
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-link" data-prev="2" data-i18n="prev">Previous step</button>
+          <button type="button" class="btn btn-primary" id="submitBooking">
+            <span class="spinner"></span>
+            <span class="btn-text" data-i18n="submit">Request quote</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ---------- STEP 4: Thank you ----------------------------- -->
+      <section class="step" id="step4" data-step="4">
+        <div class="thankyou">
+          <h1 class="thankyou-big" data-i18n="thanks">Thank you!</h1>
+          <h2 class="thankyou-sub" data-i18n="hope_to_welcome">We hope to welcome you soon</h2>
+
+          <div class="thankyou-img" role="img" aria-label="Villa Paulina pool"></div>
+
+          <p class="thankyou-meta" data-i18n="ty_body">
+            You'll hear back from us within 24 hours. Keep an eye on your inbox — something special is coming. Curaçao is the perfect destination for a rich-cultured, sun-soaked getaway, and Villa Paulina is the perfect place to call home while you're here.
+          </p>
+
+          <div class="thankyou-id" id="reservationId" style="display:none">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span><span data-i18n="ref_id">Reference</span> <strong id="reservationIdVal">—</strong></span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- =========================================================
+         PRICE SUMMARY  (sidebar inside the panel)
+         ========================================================= -->
+    <aside class="aside" id="aside">
+      <button type="button" class="summary-toggle" id="summaryToggle" aria-expanded="false">
+        <span class="summary-toggle-label" data-i18n="summary">Your stay</span>
+       
+        <span class="total-preview" id="totalPreview">€ —</span>
+         <svg class="chevron" width="14" height="8" viewBox="0 0 14 8" fill="none">
+          <path stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M1 7l6-6 6 6"/>
+        </svg>
+      </button>
+
+      <div class="summary-body" id="summaryBody">
+        <h3 class="summary-head" data-i18n="summary_head">Price summary</h3>
+        <div class="summary-dates" id="summaryDates" data-i18n="summary_empty_dates">Select your dates to see pricing.</div>
+
+        <div class="summary-lines" id="summaryLines">
+          <div class="summary-empty" data-i18n="summary_empty">Your live price will appear here as you build your stay.</div>
+        </div>
+
+        <div class="summary-divider" id="summaryDivider" style="display:none"></div>
+        <div class="summary-total" id="summaryTotal" style="display:none">
+          <span class="label" data-i18n="total">Total incl. tax</span>
+          <span class="value" id="summaryTotalValue">€0</span>
+        </div>
+
+        <div class="summary-note" data-i18n="deposit_note">
+          💡 Deposit is paid on-site by credit card or cash — no online payment required.
+        </div>
+      </div>
+    </aside>
+
+  </div>
+</aside>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
